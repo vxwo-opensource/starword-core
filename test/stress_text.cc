@@ -42,17 +42,18 @@ int main() {
   auto build_start = std::chrono::steady_clock::now();
 
   StarTextOptions options{true, kLeftBorder, kRightBorder};
-  StarText engine(options);
+  StarText engine;
+  StarTextInit(&engine, &options);
 
   for (int i = 0; i < kPrefixWordCount; i++) {
     std::u16string keyword = genKeyword(i);
-    engine.AddWord((skchar_t*)keyword.data(), keyword.size());
+    StarTextAddWord(&engine, (skchar_t*)keyword.data(), keyword.size());
   }
   for (int i = 0; i < kRandomWordCount; i++) {
     std::u16string keyword = genRandom(5 + rand() % 10);
-    engine.AddWord((skchar_t*)keyword.data(), keyword.size());
+    StarTextAddWord(&engine, (skchar_t*)keyword.data(), keyword.size());
   }
-  engine.FinishAdd();
+  StarTextFinishAdd(&engine);
 
   auto build_end = std::chrono::steady_clock::now();
   fprintf(stderr, "[bench] build: %.3f ms, keywords=%d\n",
@@ -74,7 +75,7 @@ int main() {
 
   auto start = std::chrono::steady_clock::now();
   for (int i = 0; i < kIterations; i++) {
-    engine.ProcessBuffer((skchar_t*)base.data(), base.size());
+    StarTextProcessBuffer(&engine, (skchar_t*)base.data(), base.size());
   }
   auto end = std::chrono::steady_clock::now();
   fprintf(stderr, "[bench] no_match: %.3f ms/iter, %d iter\n",
@@ -84,11 +85,13 @@ int main() {
   start = std::chrono::steady_clock::now();
   for (int i = 0; i < kIterations; i++) {
     buffer = hit;
-    engine.ProcessBuffer((skchar_t*)buffer.data(), buffer.size());
+    StarTextProcessBuffer(&engine, (skchar_t*)buffer.data(), buffer.size());
   }
   end = std::chrono::steady_clock::now();
   fprintf(stderr, "[bench] match: %.3f ms/iter, %d iter\n",
           toMilliseconds(end - start) / kIterations, kIterations);
+
+  StarTextDestroy(&engine);
 
   return 0;
 }

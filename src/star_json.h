@@ -3,37 +3,34 @@
 
 #include "star_base.h"
 
-struct StarJsonOptions {
+typedef struct StarJsonOptions {
   bool ignore_case;
   StarMethod method;
-};
+} StarJsonOptions;
 
 struct StarJsonLocal;
-class StarJson : public StarBase {
- public:
-  StarJson(const StarJsonOptions& options);
-  virtual ~StarJson();
 
-  void AddWord(const skchar_t* buffer, size_t length) override;
-  void AddWord(const skchar_t* buffer, size_t length, const StarMethod& method);
-
-  bool ProcessBuffer(skchar_t* buffer, size_t length) override;
-
- private:
+typedef struct StarJson {
+  StarBase base_;
   StarMethod method_;
-  StarJsonLocal* local_;
+  struct StarJsonLocal *local_;
+} StarJson;
 
-  static size_t ProcessSimpleValue(StarStatistics& statistics, skchar_t* buffer,
-                                   size_t start_index, size_t stop_index,
-                                   const StarMethod& method);
-  static size_t ProcessComplexValue(StarStatistics& statistics,
-                                    skchar_t* buffer, size_t start_index,
-                                    size_t stop_index, bool enter_array,
-                                    const StarMethod& method);
-  static void StarJsonPartialBuffer(StarStatistics& statistics,
-                                    skchar_t* buffer, size_t start_index,
-                                    size_t stop_index,
-                                    const StarMethod& method);
-};
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+void StarJsonInit(StarJson *engine, const StarJsonOptions *options);
+void StarJsonDestroy(StarJson *engine);
+void StarJsonAddWord(StarJson *engine, const skchar_t *buffer, size_t length);
+void StarJsonAddWordWithMethod(StarJson *engine, const skchar_t *buffer,
+                               size_t length, const StarMethod *method);
+void StarJsonFinishAdd(StarJson *engine);
+bool StarJsonIsEmpty(const StarJson *engine);
+bool StarJsonProcessBuffer(StarJson *engine, skchar_t *buffer, size_t length);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

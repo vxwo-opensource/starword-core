@@ -3,39 +3,36 @@
 
 #include "skc_base.h"
 
-struct TrieFound {
+typedef struct TrieFound {
   size_t start_index;
   size_t stop_index;
-  const void* payload;
-};
+  const void *payload;
+} TrieFound;
 
-struct TrieNode;
-class TrieTree final {
- public:
-  TrieTree(bool ignore_case);
-  ~TrieTree();
-
-  TrieTree(const TrieTree&) = delete;
-  TrieTree& operator=(const TrieTree&) = delete;
-  TrieTree(TrieTree&&) = delete;
-  TrieTree& operator=(TrieTree&&) = delete;
-
-  bool IsEmpty() const;
-
-  void AddWord(const skchar_t* buffer, size_t length, const void* payload);
-  void AddWord(skchar_t prefix, const skchar_t* buffer, size_t length,
-               const void* payload);
-  void FinishAdd();
-
-  bool SearchWord(TrieFound& found, const skchar_t* buffer, size_t start_index,
-                  size_t stop_index) const;
-
- private:
-  TrieNode* root_;
+typedef struct TrieTree {
+  struct TrieNode *root_;
   bool ignore_case_;
+} TrieTree;
 
-  void InsertWord(TrieNode* node, const skchar_t* buffer, size_t length,
-                  size_t extra_length, const void* payload);
-};
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+void TrieTreeInit(TrieTree *tree, bool ignore_case);
+void TrieTreeDestroy(TrieTree *tree);
+bool TrieTreeIsEmpty(const TrieTree *tree);
+void TrieTreeAddWord(TrieTree *tree, const skchar_t *buffer, size_t length,
+                     const void *payload);
+void TrieTreeAddWordWithPrefix(TrieTree *tree, skchar_t prefix,
+                               const skchar_t *buffer, size_t length,
+                               const void *payload);
+void TrieTreeFinishAdd(TrieTree *tree);
+bool TrieTreeSearchWord(const TrieTree *tree, TrieFound *found,
+                        const skchar_t *buffer, size_t start_index,
+                        size_t stop_index);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

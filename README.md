@@ -1,7 +1,7 @@
 starword-core
 ==============================
 
-A C++ implementation that uses "star" to mask words in a "complex text".
+A C99 implementation that uses "star" to mask words in a "complex text".
 
 # Usage
 

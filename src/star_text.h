@@ -3,20 +3,30 @@
 
 #include "star_base.h"
 
-struct StarTextOptions {
+typedef struct StarTextOptions {
   bool ignore_case;
   size_t left_border;
   size_t right_border;
-};
+} StarTextOptions;
 
-class StarText : public StarBase {
- public:
-  StarText(const StarTextOptions& options);
-
-  bool ProcessBuffer(skchar_t* buffer, size_t length) override;
-
- private:
+typedef struct StarText {
+  StarBase base_;
   StarMethod method_;
-};
+} StarText;
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+void StarTextInit(StarText *engine, const StarTextOptions *options);
+void StarTextDestroy(StarText *engine);
+void StarTextAddWord(StarText *engine, const skchar_t *buffer, size_t length);
+void StarTextFinishAdd(StarText *engine);
+bool StarTextIsEmpty(const StarText *engine);
+bool StarTextProcessBuffer(StarText *engine, skchar_t *buffer, size_t length);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

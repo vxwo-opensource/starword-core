@@ -1,6 +1,7 @@
 #ifndef SKC_BASE_H_
 #define SKC_BASE_H_
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #ifdef SKC_USE_UTF32

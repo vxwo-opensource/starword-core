@@ -3,46 +3,42 @@
 
 #include "trie_tree.h"
 
-const skchar_t kNULL = 0x0;
-const skchar_t kSTAR = '*';
+#define kNULL ((skchar_t)0x0)
+#define kSTAR ((skchar_t)'*')
 
-struct StarMethod {
+typedef struct StarMethod {
   size_t left_border;
   size_t right_border;
   skchar_t right_border_char;
-};
+} StarMethod;
 
-struct StarStatistics {
+typedef struct StarStatistics {
   size_t process_count;
   size_t character_total;
-};
+} StarStatistics;
 
-class StarBase {
- public:
-  virtual ~StarBase() = 0;
-
-  bool IsEmpty() const;
-  void FinishAdd();
-
-  virtual void AddWord(const skchar_t* buffer, size_t length);
-  virtual bool ProcessBuffer(skchar_t* buffer, size_t length) = 0;
-
-  static bool ProcessBuffer(skchar_t* buffer, size_t length,
-                            const StarMethod& method);
-
- protected:
+typedef struct StarBase {
   TrieTree tree_;
+} StarBase;
 
-  StarBase(bool ignore_case);
-  StarBase(const StarBase&) = delete;
-  StarBase& operator=(const StarBase&) = delete;
-  StarBase(StarBase&&) = delete;
-  StarBase& operator=(StarBase&&) = delete;
+#ifdef __cplusplus
+extern "C" {
+#endif
 
-  static bool IsMethodEqual(const StarMethod& a, const StarMethod& b);
-  static void StarPartialBuffer(StarStatistics& statistics, skchar_t* buffer,
-                                size_t start_index, size_t stop_index,
-                                const StarMethod& method);
-};
+void StarBaseInit(StarBase *base, bool ignore_case);
+void StarBaseDestroy(StarBase *base);
+bool StarBaseIsEmpty(const StarBase *base);
+void StarBaseFinishAdd(StarBase *base);
+void StarBaseAddWord(StarBase *base, const skchar_t *buffer, size_t length);
+bool StarBaseProcessBuffer(skchar_t *buffer, size_t length,
+                           const StarMethod *method);
+bool StarBaseIsMethodEqual(const StarMethod *a, const StarMethod *b);
+void StarBaseStarPartialBuffer(StarStatistics *statistics, skchar_t *buffer,
+                               size_t start_index, size_t stop_index,
+                               const StarMethod *method);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
