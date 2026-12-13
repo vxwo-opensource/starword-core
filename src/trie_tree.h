@@ -9,9 +9,17 @@ typedef struct TrieFound {
   const void *payload;
 } TrieFound;
 
+struct TrieNode;
+struct TrieStage;
+
 typedef struct TrieTree {
-  struct TrieNode *root_;
+  struct TrieNode *nodes_;
+  skchar_t *edge_keys_;
+  uint32_t *edge_children_;
+  uint32_t *root_table_;
+  struct TrieStage *stage_;
   bool ignore_case_;
+  bool finished_;
 } TrieTree;
 
 #ifdef __cplusplus
