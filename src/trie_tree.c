@@ -218,12 +218,18 @@ bool TrieTreeIsEmpty(const TrieTree *tree) {
 
 void TrieTreeAddWord(TrieTree *tree, const skchar_t *buffer, size_t length,
                      const void *payload) {
+  if (length == 0) {
+    return;
+  }
   StageAddWord(tree, buffer, length, NULL, 0, payload);
 }
 
 void TrieTreeAddWordWithPrefix(TrieTree *tree, skchar_t prefix,
                                const skchar_t *buffer, size_t length,
                                const void *payload) {
+  if (length == 0) {
+    return;
+  }
   StageAddWord(tree, &prefix, 1, buffer, length, payload);
 }
 

@@ -154,6 +154,25 @@ void test_process_array_object_false22() {
   StarJsonDestroy(&engine);
 }
 
+void test_ignore_empty_word_false22() {
+  StarJsonOptions options{false, {2, 2}};
+  StarJson engine;
+  StarJsonInit(&engine, &options);
+  std::u16string word(u"");
+  StarMethod method{2, 2};
+  StarJsonAddWord(&engine, (skchar_t*)word.data(), word.size());
+  StarJsonAddWordWithMethod(&engine, (skchar_t*)word.data(), word.size(),
+                            &method);
+  StarJsonFinishAdd(&engine);
+  MY_ASSERT_ON(StarJsonIsEmpty(&engine));
+
+  std::u16string source(u"{\"\":\"12345678\"}");
+  std::u16string target(u"{\"\":\"12345678\"}");
+  StarJsonProcessBuffer(&engine, (skchar_t*)source.data(), source.size());
+  MY_ASSERT_ON(source.compare(target) == 0);
+  StarJsonDestroy(&engine);
+}
+
 void test_process_level_false22() {
   StarJsonOptions options{false, {2, 2}};
   StarJson engine;
@@ -344,6 +363,7 @@ int main(int argc, char* argv[]) {
   test_process_empty_false22();
   test_process_array_false22();
   test_process_array_object_false22();
+  test_ignore_empty_word_false22();
   test_process_level_false22();
   test_process_multiple_false22();
   test_process_inline_false22();

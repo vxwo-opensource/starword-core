@@ -215,6 +215,8 @@ static size_t ProcessComplexValue(StarStatistics *statistics,
     }
 
     if (buffer[next_index] != kCOMMA) {
+      // Container elements resume inside the container for outer key matching;
+      // scalar elements following a container are intentionally unsupported.
       pos = next_index;
       break;
     }
@@ -253,6 +255,9 @@ void StarJsonAddWord(StarJson *engine, const skchar_t *buffer, size_t length) {
 
 void StarJsonAddWordWithMethod(StarJson *engine, const skchar_t *buffer,
                                size_t length, const StarMethod *method) {
+  if (length == 0) {
+    return;
+  }
   StarMethod *target = NULL;
   for (size_t i = 0; i < engine->local_->method_count; ++i) {
     if (StarBaseIsMethodEqual(engine->local_->methods[i], method)) {
