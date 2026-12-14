@@ -214,11 +214,12 @@ static size_t ProcessComplexValue(StarStatistics *statistics,
       break;
     }
 
-    pos = next_index + 1;
-
     if (buffer[next_index] != kCOMMA) {
+      pos = next_index;
       break;
     }
+
+    pos = next_index + 1;
   }
   return pos;
 }
