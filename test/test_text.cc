@@ -240,6 +240,221 @@ void test_wide_root() {
   StarTextDestroy(&engine);
 }
 
+void test_empty_engine() {
+  StarTextOptions options{false, 0, 0};
+  StarText engine;
+  StarTextInit(&engine, &options);
+  StarTextFinishAdd(&engine);
+  MY_ASSERT_ON(StarTextIsEmpty(&engine));
+
+  std::u16string source(u"phone");
+  MY_ASSERT_ON(
+      !StarTextProcessBuffer(&engine, (skchar_t*)source.data(), source.size()));
+  MY_ASSERT_ON(source.compare(u"phone") == 0);
+  StarTextDestroy(&engine);
+}
+
+void test_empty_word_only() {
+  StarTextOptions options{false, 0, 0};
+  StarText engine;
+  StarTextInit(&engine, &options);
+  std::u16string word(u"");
+  StarTextAddWord(&engine, (skchar_t*)word.data(), word.size());
+  StarTextFinishAdd(&engine);
+  MY_ASSERT_ON(StarTextIsEmpty(&engine));
+
+  std::u16string source(u"phone");
+  MY_ASSERT_ON(
+      !StarTextProcessBuffer(&engine, (skchar_t*)source.data(), source.size()));
+  MY_ASSERT_ON(source.compare(u"phone") == 0);
+  StarTextDestroy(&engine);
+}
+
+void test_process_result() {
+  StarTextOptions options{false, 0, 0};
+  StarText engine;
+  StarTextInit(&engine, &options);
+  setupNormalEngine(engine);
+
+  std::u16string source1(u"phone");
+  MY_ASSERT_ON(StarTextProcessBuffer(&engine, (skchar_t*)source1.data(),
+                                     source1.size()));
+  MY_ASSERT_ON(source1.compare(u"*****") == 0);
+
+  std::u16string source2(u"i am a mobile");
+  MY_ASSERT_ON(!StarTextProcessBuffer(&engine, (skchar_t*)source2.data(),
+                                      source2.size()));
+  MY_ASSERT_ON(source2.compare(u"i am a mobile") == 0);
+
+  std::u16string source3(u"");
+  MY_ASSERT_ON(!StarTextProcessBuffer(&engine, (skchar_t*)source3.data(),
+                                      source3.size()));
+  StarTextDestroy(&engine);
+}
+
+void test_ignore_case_uppercase_word() {
+  StarTextOptions options{true, 0, 0};
+  StarText engine;
+  StarTextInit(&engine, &options);
+  std::u16string word(u"PHONE");
+  StarTextAddWord(&engine, (skchar_t*)word.data(), word.size());
+  StarTextFinishAdd(&engine);
+
+  std::u16string source(u"phone PHONE Phone");
+  std::u16string target(u"***** ***** *****");
+  MY_ASSERT_ON(
+      StarTextProcessBuffer(&engine, (skchar_t*)source.data(), source.size()));
+  MY_ASSERT_ON(source.compare(target) == 0);
+  StarTextDestroy(&engine);
+}
+
+void test_ignore_case_non_ascii() {
+  StarTextOptions options{true, 0, 0};
+  StarText engine;
+  StarTextInit(&engine, &options);
+  const char16_t lower = static_cast<char16_t>(0x00E9);
+  const char16_t upper = static_cast<char16_t>(0x00C9);
+  std::u16string word(1, upper);
+  StarTextAddWord(&engine, (skchar_t*)word.data(), word.size());
+  StarTextFinishAdd(&engine);
+
+  std::u16string source;
+  source += lower;
+  source += u' ';
+  source += upper;
+  std::u16string target;
+  target += lower;
+  target += u" *";
+  MY_ASSERT_ON(
+      StarTextProcessBuffer(&engine, (skchar_t*)source.data(), source.size()));
+  MY_ASSERT_ON(source.compare(target) == 0);
+  StarTextDestroy(&engine);
+}
+
+void test_border_clamping() {
+  StarTextOptions options{false, 1, 1};
+  StarText engine;
+  StarTextInit(&engine, &options);
+  std::u16string word1(u"a");
+  std::u16string word2(u"ab");
+  std::u16string word3(u"abc");
+  StarTextAddWord(&engine, (skchar_t*)word1.data(), word1.size());
+  StarTextAddWord(&engine, (skchar_t*)word2.data(), word2.size());
+  StarTextAddWord(&engine, (skchar_t*)word3.data(), word3.size());
+  StarTextFinishAdd(&engine);
+
+  std::u16string source(u"a ab abc");
+  std::u16string target(u"* a* a*c");
+  MY_ASSERT_ON(
+      StarTextProcessBuffer(&engine, (skchar_t*)source.data(), source.size()));
+  MY_ASSERT_ON(source.compare(target) == 0);
+  StarTextDestroy(&engine);
+}
+
+void test_border_right_exceeds_length() {
+  StarTextOptions options{false, 0, 10};
+  StarText engine;
+  StarTextInit(&engine, &options);
+  std::u16string word(u"abc");
+  StarTextAddWord(&engine, (skchar_t*)word.data(), word.size());
+  StarTextFinishAdd(&engine);
+
+  std::u16string source(u"abc");
+  std::u16string target(u"***");
+  MY_ASSERT_ON(
+      StarTextProcessBuffer(&engine, (skchar_t*)source.data(), source.size()));
+  MY_ASSERT_ON(source.compare(target) == 0);
+  StarTextDestroy(&engine);
+}
+
+void test_process_utf16_single_surrogate_border() {
+  StarTextOptions options{false, 1, 0};
+  StarText engine;
+  StarTextInit(&engine, &options);
+  std::u16string word(u"𝄞");
+  StarTextAddWord(&engine, (skchar_t*)word.data(), word.size());
+  StarTextFinishAdd(&engine);
+
+  std::u16string source(u"𝄞");
+  MY_ASSERT_ON(
+      !StarTextProcessBuffer(&engine, (skchar_t*)source.data(), source.size()));
+  MY_ASSERT_ON(source.compare(u"𝄞") == 0);
+  StarTextDestroy(&engine);
+}
+
+void test_process_embedded_nul_word() {
+  StarTextOptions options{false, 0, 0};
+  StarText engine;
+  StarTextInit(&engine, &options);
+  std::u16string word(u"ph\0ne", 5);
+  StarTextAddWord(&engine, (skchar_t*)word.data(), word.size());
+  StarTextFinishAdd(&engine);
+
+  std::u16string source = word + u" ph";
+  std::u16string target(u"***** ph");
+  MY_ASSERT_ON(
+      StarTextProcessBuffer(&engine, (skchar_t*)source.data(), source.size()));
+  MY_ASSERT_ON(source.compare(target) == 0);
+  StarTextDestroy(&engine);
+}
+
+void test_root_edge_thresholds() {
+  const int counts[] = {1, 16, 17, 31, 32, 40};
+  for (int c = 0; c < 6; c++) {
+    int count = counts[c];
+    StarTextOptions options{false, 0, 0};
+    StarText engine;
+    StarTextInit(&engine, &options);
+    std::u16string source;
+    for (int i = 0; i < count; i++) {
+      skchar_t ch = static_cast<skchar_t>(0x0100 + i);
+      StarTextAddWord(&engine, &ch, 1);
+      source += static_cast<char16_t>(ch);
+    }
+    StarTextFinishAdd(&engine);
+
+    std::u16string target(count, u'*');
+    MY_ASSERT_ON(StarTextProcessBuffer(&engine, (skchar_t*)source.data(),
+                                       source.size()));
+    MY_ASSERT_ON(source.compare(target) == 0);
+    StarTextDestroy(&engine);
+  }
+}
+
+void test_non_root_edge_thresholds() {
+  const int counts[] = {16, 17};
+  for (int c = 0; c < 2; c++) {
+    int count = counts[c];
+    StarTextOptions options{false, 0, 0};
+    StarText engine;
+    StarTextInit(&engine, &options);
+    std::u16string source;
+    std::u16string target;
+    for (int i = 0; i < count; i++) {
+      std::u16string word;
+      word += u'a';
+      word += static_cast<char16_t>('b' + i);
+      StarTextAddWord(&engine, (skchar_t*)word.data(), word.size());
+      if (i > 0) {
+        source += u' ';
+      }
+      source += word;
+      if (i > 0) {
+        target += u' ';
+      }
+      target += u"**";
+    }
+    source += u" az";
+    target += u" az";
+    StarTextFinishAdd(&engine);
+
+    MY_ASSERT_ON(StarTextProcessBuffer(&engine, (skchar_t*)source.data(),
+                                       source.size()));
+    MY_ASSERT_ON(source.compare(target) == 0);
+    StarTextDestroy(&engine);
+  }
+}
+
 int main(int argc, char* argv[]) {
   test_process_false22();
   test_process_false20();
@@ -258,6 +473,18 @@ int main(int argc, char* argv[]) {
   test_skip_length_sample();
   test_skip_length_complex();
   test_wide_root();
+
+  test_empty_engine();
+  test_empty_word_only();
+  test_process_result();
+  test_ignore_case_uppercase_word();
+  test_ignore_case_non_ascii();
+  test_border_clamping();
+  test_border_right_exceeds_length();
+  test_process_utf16_single_surrogate_border();
+  test_process_embedded_nul_word();
+  test_root_edge_thresholds();
+  test_non_root_edge_thresholds();
 
   return MY_ASSERT_RESULT();
 }

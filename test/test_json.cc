@@ -10,6 +10,21 @@ void setupNormalEngine(StarJson& engine) {
   StarJsonFinishAdd(&engine);
 }
 
+std::u16string escapeJsonText(const std::u16string& text) {
+  std::u16string result;
+  for (size_t i = 0; i < text.size(); i++) {
+    if (text[i] == u'\\' || text[i] == u'"') {
+      result += u'\\';
+    }
+    result += text[i];
+  }
+  return result;
+}
+
+std::u16string quoteJsonText(const std::u16string& text) {
+  return u"\"" + escapeJsonText(text) + u"\"";
+}
+
 void test_process_false22() {
   StarJsonOptions options{false, {2, 2}};
   StarJson engine;
@@ -351,6 +366,260 @@ void test_process_false22_and_email21() {
   StarJsonDestroy(&engine);
 }
 
+void test_empty_engine() {
+  StarJsonOptions options{false, {2, 2}};
+  StarJson engine;
+  StarJsonInit(&engine, &options);
+  StarJsonFinishAdd(&engine);
+  MY_ASSERT_ON(StarJsonIsEmpty(&engine));
+
+  std::u16string source(u"{\"phone\":\"12345678\"}");
+  MY_ASSERT_ON(!StarJsonProcessBuffer(&engine, (skchar_t*)source.data(),
+                                      source.size()));
+  MY_ASSERT_ON(source.compare(u"{\"phone\":\"12345678\"}") == 0);
+  StarJsonDestroy(&engine);
+}
+
+void test_process_no_key_returns_false() {
+  StarJsonOptions options{false, {2, 2}};
+  StarJson engine;
+  StarJsonInit(&engine, &options);
+  setupNormalEngine(engine);
+
+  std::u16string source(u"{\"mobile\":\"12345678\"}");
+  MY_ASSERT_ON(!StarJsonProcessBuffer(&engine, (skchar_t*)source.data(),
+                                      source.size()));
+  MY_ASSERT_ON(source.compare(u"{\"mobile\":\"12345678\"}") == 0);
+  StarJsonDestroy(&engine);
+}
+
+void test_process_spaces_around_colon_false22() {
+  StarJsonOptions options{false, {2, 2}};
+  StarJson engine;
+  StarJsonInit(&engine, &options);
+  setupNormalEngine(engine);
+
+  std::u16string source(u"{\"phone\" : \"12345678\"}");
+  std::u16string target(u"{\"phone\" : \"12****78\"}");
+  MY_ASSERT_ON(StarJsonProcessBuffer(&engine, (skchar_t*)source.data(),
+                                     source.size()));
+  MY_ASSERT_ON(source.compare(target) == 0);
+  StarJsonDestroy(&engine);
+}
+
+void test_ignore_json_whitespace_false22() {
+  StarJsonOptions options{false, {2, 2}};
+  StarJson engine;
+  StarJsonInit(&engine, &options);
+  setupNormalEngine(engine);
+
+  std::u16string source1(u"{\"phone\"\t: \"12345678\"}");
+  MY_ASSERT_ON(!StarJsonProcessBuffer(&engine, (skchar_t*)source1.data(),
+                                      source1.size()));
+  MY_ASSERT_ON(source1.compare(u"{\"phone\"\t: \"12345678\"}") == 0);
+
+  std::u16string source2(u"{\"phone\":\n\"12345678\"}");
+  MY_ASSERT_ON(!StarJsonProcessBuffer(&engine, (skchar_t*)source2.data(),
+                                      source2.size()));
+  MY_ASSERT_ON(source2.compare(u"{\"phone\":\n\"12345678\"}") == 0);
+  StarJsonDestroy(&engine);
+}
+
+void test_process_array_after_container_false22() {
+  StarJsonOptions options{false, {2, 2}};
+  StarJson engine;
+  StarJsonInit(&engine, &options);
+  setupNormalEngine(engine);
+
+  std::u16string source(u"{\"phone\":[{\"a\":\"1\"},\"12345678\"]}");
+  MY_ASSERT_ON(!StarJsonProcessBuffer(&engine, (skchar_t*)source.data(),
+                                      source.size()));
+  MY_ASSERT_ON(
+      source.compare(u"{\"phone\":[{\"a\":\"1\"},\"12345678\"]}") == 0);
+  StarJsonDestroy(&engine);
+}
+
+void test_process_array_mixed_container_false22() {
+  StarJsonOptions options{false, {2, 2}};
+  StarJson engine;
+  StarJsonInit(&engine, &options);
+  setupNormalEngine(engine);
+
+  std::u16string source(
+      u"{\"phone\":[\"12345678\",{\"phone\":\"12345678\"}]}");
+  std::u16string target(
+      u"{\"phone\":[\"12****78\",{\"phone\":\"12****78\"}]}");
+  MY_ASSERT_ON(StarJsonProcessBuffer(&engine, (skchar_t*)source.data(),
+                                     source.size()));
+  MY_ASSERT_ON(source.compare(target) == 0);
+  StarJsonDestroy(&engine);
+}
+
+void test_process_empty_containers_false22() {
+  StarJsonOptions options{false, {2, 2}};
+  StarJson engine;
+  StarJsonInit(&engine, &options);
+  setupNormalEngine(engine);
+
+  std::u16string source1(u"{\"phone\":{}}");
+  MY_ASSERT_ON(!StarJsonProcessBuffer(&engine, (skchar_t*)source1.data(),
+                                      source1.size()));
+  MY_ASSERT_ON(source1.compare(u"{\"phone\":{}}") == 0);
+
+  std::u16string source2(u"{\"phone\":[]}");
+  MY_ASSERT_ON(!StarJsonProcessBuffer(&engine, (skchar_t*)source2.data(),
+                                      source2.size()));
+  MY_ASSERT_ON(source2.compare(u"{\"phone\":[]}") == 0);
+
+  std::u16string source3(u"{\"phone\":[null,true,false,123,-1.5e+10]}");
+  MY_ASSERT_ON(!StarJsonProcessBuffer(&engine, (skchar_t*)source3.data(),
+                                      source3.size()));
+  MY_ASSERT_ON(
+      source3.compare(u"{\"phone\":[null,true,false,123,-1.5e+10]}") == 0);
+  StarJsonDestroy(&engine);
+}
+
+void test_process_short_value_borders() {
+  StarJsonOptions options{false, {1, 1}};
+  StarJson engine;
+  StarJsonInit(&engine, &options);
+  setupNormalEngine(engine);
+
+  std::u16string source1(u"{\"phone\":\"\"}");
+  MY_ASSERT_ON(!StarJsonProcessBuffer(&engine, (skchar_t*)source1.data(),
+                                      source1.size()));
+  MY_ASSERT_ON(source1.compare(u"{\"phone\":\"\"}") == 0);
+
+  std::u16string source2(u"{\"phone\":\"a\"}");
+  MY_ASSERT_ON(StarJsonProcessBuffer(&engine, (skchar_t*)source2.data(),
+                                     source2.size()));
+  MY_ASSERT_ON(source2.compare(u"{\"phone\":\"*\"}") == 0);
+
+  std::u16string source3(u"{\"phone\":\"ab\"}");
+  MY_ASSERT_ON(StarJsonProcessBuffer(&engine, (skchar_t*)source3.data(),
+                                     source3.size()));
+  MY_ASSERT_ON(source3.compare(u"{\"phone\":\"a*\"}") == 0);
+
+  std::u16string source4(u"{\"phone\":\"abc\"}");
+  MY_ASSERT_ON(StarJsonProcessBuffer(&engine, (skchar_t*)source4.data(),
+                                     source4.size()));
+  MY_ASSERT_ON(source4.compare(u"{\"phone\":\"a*c\"}") == 0);
+  StarJsonDestroy(&engine);
+}
+
+void test_process_valid_escapes_false22() {
+  StarJsonOptions options{false, {2, 2}};
+  StarJson engine;
+  StarJsonInit(&engine, &options);
+  setupNormalEngine(engine);
+
+  std::u16string source(u"{\"phone\":\"a\\nb\\tc\\\\d\\\"e\\/f\\u0041\"}");
+  std::u16string target(u"{\"phone\":\"a\\");
+  target += std::u16string(18, u'*');
+  target += u"41\"}";
+  MY_ASSERT_ON(StarJsonProcessBuffer(&engine, (skchar_t*)source.data(),
+                                     source.size()));
+  MY_ASSERT_ON(source.compare(target) == 0);
+  StarJsonDestroy(&engine);
+}
+
+void test_process_escape_unicode_surrogate_false22() {
+  StarJsonOptions options{false, {2, 2}};
+  StarJson engine;
+  StarJsonInit(&engine, &options);
+  setupNormalEngine(engine);
+
+  std::u16string source(u"{\"phone\":\"\\uD834\\uDD1E\"}");
+  std::u16string target(u"{\"phone\":\"\\u********1E\"}");
+  MY_ASSERT_ON(StarJsonProcessBuffer(&engine, (skchar_t*)source.data(),
+                                     source.size()));
+  MY_ASSERT_ON(source.compare(target) == 0);
+  StarJsonDestroy(&engine);
+}
+
+void test_process_nested_quoted_json_escape() {
+  StarJsonOptions options{false, {2, 2}};
+  StarJson engine;
+  StarJsonInit(&engine, &options);
+  setupNormalEngine(engine);
+
+  std::u16string base(u"{\"phone\":\"12345678\"}");
+  std::u16string target_base(u"{\"phone\":\"12****78\"}");
+  for (int level = 1; level <= 3; level++) {
+    base = quoteJsonText(base);
+    target_base = quoteJsonText(target_base);
+    std::u16string source = u"{\"data\":" + base + u"}";
+    std::u16string target = u"{\"data\":" + target_base + u"}";
+    MY_ASSERT_ON(StarJsonProcessBuffer(&engine, (skchar_t*)source.data(),
+                                       source.size()));
+    MY_ASSERT_ON(source.compare(target) == 0);
+  }
+  StarJsonDestroy(&engine);
+}
+
+void test_process_utf16_surrogate_borders() {
+  struct Utf16Case {
+    StarJsonOptions options;
+    const char16_t* target;
+  };
+  const Utf16Case cases[] = {
+      {{false, {0, 0}}, u"{\"phone\":\"**********\"}"},
+      {{false, {1, 0}}, u"{\"phone\":\"𝄞********\"}"},
+      {{false, {0, 1}}, u"{\"phone\":\"********𝄞\"}"},
+      {{false, {2, 0}}, u"{\"phone\":\"𝄞********\"}"},
+      {{false, {0, 2}}, u"{\"phone\":\"********𝄞\"}"},
+  };
+  for (int i = 0; i < 5; i++) {
+    StarJson engine;
+    StarJsonInit(&engine, &cases[i].options);
+    setupNormalEngine(engine);
+
+    std::u16string source(u"{\"phone\":\"𝄞𝄞𝄞𝄞𝄞\"}");
+    std::u16string target(cases[i].target);
+    MY_ASSERT_ON(StarJsonProcessBuffer(&engine, (skchar_t*)source.data(),
+                                       source.size()));
+    MY_ASSERT_ON(source.compare(target) == 0);
+    StarJsonDestroy(&engine);
+  }
+}
+
+void test_add_duplicate_word_with_method() {
+  std::u16string word_email(u"email");
+  StarMethod email_method{2, 1, u'@'};
+
+  StarJsonOptions options1{false, {0, 0}};
+  StarJson engine1;
+  StarJsonInit(&engine1, &options1);
+  StarJsonAddWordWithMethod(&engine1, (skchar_t*)word_email.data(),
+                            word_email.size(), &email_method);
+  StarJsonAddWord(&engine1, (skchar_t*)word_email.data(), word_email.size());
+  StarJsonFinishAdd(&engine1);
+
+  std::u16string source1(u"{\"email\":\"12345678@example.com\"}");
+  std::u16string target1(u"{\"email\":\"12*****8@example.com\"}");
+  MY_ASSERT_ON(StarJsonProcessBuffer(&engine1, (skchar_t*)source1.data(),
+                                     source1.size()));
+  MY_ASSERT_ON(source1.compare(target1) == 0);
+  StarJsonDestroy(&engine1);
+
+  StarJsonOptions options2{false, {0, 0}};
+  StarJson engine2;
+  StarJsonInit(&engine2, &options2);
+  StarJsonAddWord(&engine2, (skchar_t*)word_email.data(), word_email.size());
+  StarJsonAddWordWithMethod(&engine2, (skchar_t*)word_email.data(),
+                            word_email.size(), &email_method);
+  StarJsonFinishAdd(&engine2);
+
+  std::u16string source2(u"{\"email\":\"12345678@example.com\"}");
+  std::u16string target2(u"{\"email\":\"");
+  target2 += std::u16string(20, u'*');
+  target2 += u"\"}";
+  MY_ASSERT_ON(StarJsonProcessBuffer(&engine2, (skchar_t*)source2.data(),
+                                     source2.size()));
+  MY_ASSERT_ON(source2.compare(target2) == 0);
+  StarJsonDestroy(&engine2);
+}
+
 int main(int argc, char* argv[]) {
   test_process_false22();
   test_process_false20();
@@ -375,6 +644,20 @@ int main(int argc, char* argv[]) {
   test_process_escape_inline_false22();
 
   test_process_false22_and_email21();
+
+  test_empty_engine();
+  test_process_no_key_returns_false();
+  test_process_spaces_around_colon_false22();
+  test_ignore_json_whitespace_false22();
+  test_process_array_after_container_false22();
+  test_process_array_mixed_container_false22();
+  test_process_empty_containers_false22();
+  test_process_short_value_borders();
+  test_process_valid_escapes_false22();
+  test_process_escape_unicode_surrogate_false22();
+  test_process_nested_quoted_json_escape();
+  test_process_utf16_surrogate_borders();
+  test_add_duplicate_word_with_method();
 
   return MY_ASSERT_RESULT();
 }
